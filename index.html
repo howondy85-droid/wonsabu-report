@@ -466,7 +466,7 @@ tr.off td{opacity:.45;text-decoration:line-through}
 <body>
 
 <header class="topbar">
-  <div class="brand"><i></i>원사부쿠키 <small id="barSub">업무보고</small><small class="ver" title="사이트 버전 · 새 파일을 올린 뒤 이 숫자가 바뀌었는지 확인하세요">v1011-34</small></div>
+  <div class="brand"><i></i>원사부쿠키 <small id="barSub">업무보고</small><small class="ver" title="사이트 버전 · 새 파일을 올린 뒤 이 숫자가 바뀌었는지 확인하세요">v1011-35</small></div>
   <div class="seg" id="adminTabs" hidden>
     <button data-tab="home" aria-pressed="true">홈</button>
     <button data-tab="rep" aria-pressed="false">업무보고<span class="dot" id="repDot" hidden></span></button>
@@ -779,7 +779,7 @@ tr.off td{opacity:.45;text-decoration:line-through}
       <div id="invMonthSum"></div></div>
     <div class="kpis" id="invKpis"></div>
     <div class="panel">
-      <h2>매입 대금지급 <span class="s">거래처별 · 지급 완료하면 아래로 내려가요 · 기한은 익월 10일</span></h2>
+      <h2>매입 대금지급 <span class="s">계산서 1건씩 · 지급 완료하면 아래로 내려가요 · 기한은 익월 10일</span></h2>
       <div id="invVendor"></div>
     </div>
     <div class="panel">
@@ -936,7 +936,7 @@ const SCHEMA={
  'cs.ordercount':{type:'ordercount',hint:'이번 달 네이버 주문내역 엑셀을 올리면 답례품·호텔8종·틴·선물세트·커스텀·낱개쿠키로 나눠 세어줘요. 다른 채널은 아래에 분류를 골라 더하고, 숫자가 다르면 "보고 수량"을 고쳐주세요'},
  'cs.material':{type:'list',table:true,label:'원재료',importer:'material',calc:'perg',hint:'g당가격은 자동 계산돼요. "지난달 목록 불러오기"로 시작하면 편해요',fields:[['cat','text','분류'],['item','text','내용'],['site','text','사이트'],['price','num','가격'],['g','num','g'],['change','text','변동가격']]},
  'cs.health':{type:'list',table:true,label:'직원',importer:'health',calc:'dday',hint:'도래일은 자동 계산되고, 30일 안으로 남으면 빨갛게 표시돼요',fields:[['name','text','성명'],['title','text','직책'],['duty','text','직무'],['issued','date','보건증 발급일'],['exp','date','유효기간']]},
- 'cs.taxinv':{type:'taxinv',label:'포스매출',calc:'possum',hint:'홈택스에서 받은 매출·매입 목록 엑셀(.xls 그대로)을 올리면 매입은 거래처별 대금지급 목록으로, 매출은 목록으로 정리돼요. 기한은 작성일 기준 익월 10일이에요',
+ 'cs.taxinv':{type:'taxinv',label:'포스매출',calc:'possum',hint:'홈택스에서 받은 매출·매입 목록 엑셀(.xls 그대로)을 올리면 매입은 건별 대금지급 목록으로, 매출은 목록으로 정리돼요. 기한은 작성일 기준 익월 10일이에요',
    fields:[['period','text','기간 (예: 9월)'],['card','num','카드'],['cash','num','현금'],['etc','num','간편결제·기타'],['imgs','imgs','포스 정산 캡쳐']]},
  // ----- 디자인 (월·금) -----
  'ds.waiting':{type:'dplan',bucket:'wait',hint:'대표님이 적은 대기 업무예요'},
@@ -2260,19 +2260,21 @@ document.addEventListener('click',async e=>{
 function invUnpaidSoon(list,base,days){return list.filter(v=>!v.paid&&v.receipt!=='영수'&&v.due&&DT.diff(v.due,base)<=days).sort((a,b)=>a.due.localeCompare(b.due));}
 function grpDay(gp,base){if(gp.paid)return{t:'지급 완료',c:'ok'};if(!gp.due)return{t:'기한 없음',c:''};const n=DT.diff(gp.due,base);return n<0?{t:`기한 ${-n}일 지남`,c:'bad'}:n===0?{t:'오늘 마감',c:'bad'}:{t:`D-${n}`,c:n<=3?'bad':n<=7?'acc':''};}
 function vendorPayHtml(list,base,{admin,edit=true}={}){
-  const gs=IMP.vendorGroups(list);const cl=gs.filter(g=>g.rc==='청구'),rc=gs.filter(g=>g.rc==='영수');
-  const unpaid=cl.filter(g=>!g.paid);const sum=unpaid.reduce((a,g)=>a+g.total,0);
-  const row=gp=>{const st=grpDay(gp,base);const items=gp.items.map(v=>v.item).filter(Boolean);
-    return `<tr class="${gp.paid?'paidrow':st.c==='bad'?'warnrow':''}"><td><b>${esc(gp.name||'(상호 없음)')}</b>${gp.biz?`<br><span class="note num">${esc(gp.biz)}</span>`:''}</td>${admin?`<td>${esc(users[gp.uid]?.name||'')}</td>`:''}
-      <td>${esc(items[0]||'')}${items.length>1?` <span class="note">외 ${items.length-1}건</span>`:''}</td><td class="num">${gp.count}건</td><td class="num"><b>${won(gp.total)}</b></td>
-      <td class="num">${esc(gp.months.map(m=>+m.slice(5)+'월').join(','))}분</td><td class="num">${esc(fmtD(gp.due))}</td><td><span class="tag ${st.c}">${esc(st.t)}</span>${gp.paid&&gp.paidAt?`<br><span class="note">${esc(fmtT(gp.paidAt))}</span>`:''}</td>
-      <td>${edit?`<a href="#" role="button" class="paybtn ${gp.paid?'undo':''}" data-paygrp="${esc(gp.uid)}|${esc(gp.items.filter(v=>!!v.paid===gp.paid).map(v=>v.id).join(','))}|${gp.paid?'0':'1'}">${gp.paid?'되돌리기':'대금지급 완료'}</a>`:''}</td></tr>`;};
-  const head=`<thead><tr><th>거래처</th>${admin?'<th>담당</th>':''}<th>품목</th><th>건수</th><th>합계</th><th>작성</th><th>기한</th><th>상태</th><th></th></tr></thead>`;
-  const over=unpaid.filter(g=>g.due&&g.due<base);const byUid={};over.forEach(g=>g.items.filter(v=>!v.paid).forEach(v=>(byUid[g.uid]=byUid[g.uid]||[]).push(v.id)));
+  // 매입 계산서를 합치지 않고 1건씩: 미지급(기한 빠른 순) → 지급 완료(최근 순)
+  const buys=list.filter(v=>v.kind==='매입').sort((a,b)=>(!!a.paid-!!b.paid)||(a.paid?(b.paidAt||'').localeCompare(a.paidAt||''):(a.due||'9').localeCompare(b.due||'9')||(a.name||'').localeCompare(b.name||'')||(a.date||'').localeCompare(b.date||'')));
+  const cl=buys.filter(v=>v.receipt!=='영수'),rc=buys.filter(v=>v.receipt==='영수');
+  const unpaid=cl.filter(v=>!v.paid);const sum=unpaid.reduce((a,v)=>a+(+v.total||0),0);
+  const row=v=>{const st=grpDay(v,base);
+    return `<tr class="${v.paid?'paidrow':st.c==='bad'?'warnrow':''}"><td><b>${esc(v.name||'(상호 없음)')}</b>${v.biz?`<br><span class="note num">${esc(v.biz)}</span>`:''}</td>${admin?`<td>${esc(users[v.uid]?.name||'')}</td>`:''}
+      <td class="num">${esc(fmtD(v.date||''))}</td><td>${esc(v.item||'')}</td><td class="num">${won(v.supply)}</td><td class="num">${won(v.tax)}</td><td class="num"><b>${won(v.total)}</b></td>
+      <td class="num">${esc(fmtD(v.due||''))}</td><td><span class="tag ${st.c}">${esc(st.t)}</span>${v.paid&&v.paidAt?`<br><span class="note">${esc(fmtT(v.paidAt))}</span>`:''}</td>
+      <td>${edit?`<a href="#" role="button" class="paybtn ${v.paid?'undo':''}" data-paygrp="${esc(v.uid||'')}|${esc(v.id)}|${v.paid?'0':'1'}">${v.paid?'되돌리기':'대금지급 완료'}</a>`:''}</td></tr>`;};
+  const head=`<thead><tr><th>거래처</th>${admin?'<th>담당</th>':''}<th>작성일자</th><th>품목</th><th>공급가액</th><th>세액</th><th>합계</th><th>기한</th><th>상태</th><th></th></tr></thead>`;
+  const over=unpaid.filter(v=>v.due&&v.due<base);const byUid={};over.forEach(v=>(byUid[v.uid||'']=byUid[v.uid||'']||[]).push(v.id));
   const bulk=edit&&over.length?Object.entries(byUid).map(([u,ids])=>`<a href="#" role="button" class="paybtn undo" data-paygrp="${esc(u)}|${esc(ids.join(','))}|1" data-bulk="${over.length}">기한 지난 ${admin&&Object.keys(byUid).length>1?esc(users[u]?.name||'')+' ':''}${ids.length}건 모두 지급 완료로</a>`).join(' '):'';
-  return `<div class="shipsum"><span class="tag ${unpaid.length?'bad':'ok'}">미지급 ${unpaid.length}곳 · ${won(sum)}</span><span class="tag">지급 완료 ${cl.length-unpaid.length}곳</span><span class="note">기한 = 작성월 다음 달 10일</span>${bulk?`<span style="flex:1"></span>${bulk}`:''}</div>
+  return `<div class="shipsum"><span class="tag ${unpaid.length?'bad':'ok'}">미지급 ${unpaid.length}건 · ${won(sum)}</span><span class="tag">지급 완료 ${cl.length-unpaid.length}건</span><span class="note">기한 = 작성월 다음 달 10일</span>${bulk?`<span style="flex:1"></span>${bulk}`:''}</div>
     ${cl.length?`<div class="tbl"><table>${head}<tbody>${cl.map(row).join('')}</tbody></table></div>`:'<p class="note" style="margin:6px 0 0">청구 계산서가 없어요.</p>'}
-    ${rc.length?`<details class="shipd"><summary><b>영수 계산서</b> <span class="note">수수료·광고비·임대료처럼 이미 결제됐거나 자동이체되는 건 · ${rc.length}곳 ${won(rc.filter(g=>!g.paid).reduce((a,g)=>a+g.total,0))}</span></summary><div class="tbl"><table>${head}<tbody>${rc.map(row).join('')}</tbody></table></div></details>`:''}`;
+    ${rc.length?`<details class="shipd"><summary><b>영수 계산서</b> <span class="note">수수료·광고비·임대료처럼 이미 결제됐거나 자동이체되는 건 · ${rc.length}건 ${won(rc.filter(v=>!v.paid).reduce((a,v)=>a+(+v.total||0),0))}</span></summary><div class="tbl"><table>${head}<tbody>${rc.map(row).join('')}</tbody></table></div></details>`:''}`;
 }
 function salesInvHtml(list,base,o={}){
   const s=list.filter(v=>v.kind==='매출').sort((a,b)=>(a.paid-b.paid)||(b.date||'').localeCompare(a.date||''));
@@ -2365,7 +2367,7 @@ function sectionHtml(key){
       <div class="field"><span class="lb">국세청 매출·매입 목록 엑셀 (여러 달 시트가 있어도 전부 읽어요 · 같은 계산서는 한 번만 들어가요)</span><div class="files" data-files="${p}" data-accept=".xlsx,.xls,.csv">${filesInner(p,d.files,'.xlsx,.xls,.csv')}</div></div>
       ${res?`${probHtml(res)}<div class="shipsum"><span class="tag cs">매출 ${res.sales||0}건</span><span class="tag acc">매입 ${res.buys||0}건</span>${res.months?`<span class="note">${esc(res.months)}</span>`:''}<span class="note">${esc(fmtT(res.at))} 정리</span></div>`:''}
       ${(d.files||[]).length?`<button type="button" class="linkbtn" data-reparse="cs_taxinv">다시 정리하기</button>`:''}
-      <h4 class="subh">매입 · 거래처별 대금지급 확인</h4>${vendorPayHtml(myInv,R.date)}
+      <h4 class="subh">매입 · 건별 대금지급 확인</h4>${vendorPayHtml(myInv,R.date)}
       <h4 class="subh">매출 계산서</h4>${salesInvHtml(myInv,R.date,{uid:meUid})}
       <h4 class="subh">매장 포스매출 <span class="note">포스 월 정산 금액 · 합계는 자동 계산</span></h4>${tableListHtml(dk,S,d.rows,R.date)}${posTotalHtml(d.rows)}
       ${fieldHtml(dk+'|memo',['memo','textarea','누락·확인 필요 건'],d.memo)}`;
@@ -2381,7 +2383,7 @@ function sectionHtml(key){
       :'<p class="note">이번주 업무로 등록된 게 없어요.</p>';
     h+=`<div class="field" style="margin-top:10px"><span class="lb">계획에 없던 완료 업무</span></div>`+rowsHtml(dk,{label:S.label,fields:S.fields},d.rows);
   }else if(S.type==='vendorpay'){
-    h+=`<h4 class="subh" style="margin-top:0">매입 계산서 · 거래처별</h4>${vendorPayHtml(myInv,R.date)}
+    h+=`<h4 class="subh" style="margin-top:0">매입 계산서 · 건별</h4>${vendorPayHtml(myInv,R.date)}
       <h4 class="subh">계산서 없는 거래처 대금</h4>${tableListHtml(dk,S,d.rows,R.date)}`;
   }
   return h+'</section>';
@@ -4474,7 +4476,7 @@ function renderInvTab(){
   const all=invMonth?ALL.filter(v=>(v.date||'').startsWith(invMonth)):ALL;
   if(invMonth){const S=(k,f)=>all.filter(v=>v.kind===k&&(!f||f(v))).reduce((a,v)=>a+(+v.total||0),0);
     $('#invMonthSum').innerHTML=`<div class="shipsum" style="margin-bottom:0"><span class="tag cs">매출 ${all.filter(v=>v.kind==='매출').length}건 · ${won(S('매출'))}</span><span class="tag acc">매입 ${all.filter(v=>v.kind==='매입').length}건 · ${won(S('매입'))}</span><span class="tag">매입 중 청구 ${won(S('매입',v=>v.receipt!=='영수'))} · 영수 ${won(S('매입',v=>v.receipt==='영수'))}</span><span class="tag ${S('매입',v=>!v.paid&&v.receipt!=='영수')?'bad':'ok'}">미지급 ${won(S('매입',v=>!v.paid&&v.receipt!=='영수'))}</span><span class="note">기한 ${esc(fmtD(DT.nextMonth10(invMonth+'-01')))}(익월 10일)</span></div>`;}
-  else $('#invMonthSum').innerHTML='<p class="note" style="margin:8px 0 0">월을 고르면 그 달 매출·매입 합계와 거래처별 지급 현황만 볼 수 있어요.</p>';
+  else $('#invMonthSum').innerHTML='<p class="note" style="margin:8px 0 0">월을 고르면 그 달 매출·매입 합계와 건별 지급 현황만 볼 수 있어요.</p>';
   const open=all.filter(v=>!v.paid);const soon=invUnpaidSoon(all,td,5);
   const over=open.filter(v=>v.receipt!=='영수'&&v.due&&v.due<td);const sumBuy=open.filter(v=>v.kind==='매입'&&v.receipt!=='영수').reduce((s,v)=>s+(+v.total||0),0);
   {const sa=invUnpaidSoon(ALL,td,5).length;$('#invDot').hidden=!sa;$('#invDot').textContent=sa;}
@@ -4754,11 +4756,11 @@ function sectionView(u,key,d,rv,grp,canReview){
     body+=(d?.files||[]).length?`<div class="files" style="margin-bottom:8px">${d.files.map(x=>fileChip(u.uid,x,null)).join('')}</div>`:'';
     const res=d?.result;if(res)body+=`${probHtml(res)}<div class="shipsum"><span class="tag cs">매출 ${res.sales||0}건</span><span class="tag acc">매입 ${res.buys||0}건</span></div>`;
     const inv=(invBy[u.uid]||[]);
-    body+=`<h4 class="subh">매입 · 거래처별 대금지급</h4>${vendorPayHtml(inv,today())}<h4 class="subh">매출 계산서</h4>${salesInvHtml(inv,today(),{uid:u.uid})}`;
+    body+=`<h4 class="subh">매입 · 건별 대금지급</h4>${vendorPayHtml(inv,today())}<h4 class="subh">매출 계산서</h4>${salesInvHtml(inv,today(),{uid:u.uid})}`;
     body+=`<h4 class="subh">매장 포스매출</h4>${tableViewHtml(u.uid,S,d?.rows,today(),grp)}${posTotalHtml(d?.rows)}`;
     if(d?.memo)body+=`<dl class="kv" style="margin-top:8px"><dt>메모</dt><dd>${esc(d.memo)}</dd></dl>`;
   }else if(S.type==='vendorpay'){
-    body+=`<h4 class="subh" style="margin-top:0">매입 계산서 · 거래처별</h4>${vendorPayHtml(invBy[u.uid]||[],today())}<h4 class="subh">계산서 없는 거래처 대금</h4>${tableViewHtml(u.uid,S,d?.rows,today(),grp)}`;
+    body+=`<h4 class="subh" style="margin-top:0">매입 계산서 · 건별</h4>${vendorPayHtml(invBy[u.uid]||[],today())}<h4 class="subh">계산서 없는 거래처 대금</h4>${tableViewHtml(u.uid,S,d?.rows,today(),grp)}`;
   }else if(S.type==='list'&&S.table){
     body+=tableViewHtml(u.uid,S,d?.rows,u._date||today(),grp);
   }else if(S.type==='fixedrows'){
