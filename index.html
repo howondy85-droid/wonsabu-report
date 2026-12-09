@@ -461,12 +461,15 @@ tr.off td{opacity:.45;text-decoration:line-through}
   .cwtbl{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}.cwtbl tr.cwin td:first-child{box-shadow:inset 3px 0 0 var(--acc,#FCB426)}
   details.cwdet>summary{cursor:pointer;font-size:13px;font-weight:600;padding:4px 0}
   .cwf{display:inline-flex;align-items:center;margin-right:6px}.cwx{border:0;background:none;font-size:18px;line-height:1;padding:4px 6px;cursor:pointer;color:var(--muted)}.cwx:hover{color:var(--bad)}
+  .inwait{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 14px;background:var(--sunk)}
+  .inwait .row.inok{border-left:4px solid var(--ok)}
+  .inbox-new{font-size:13px;font-weight:700;margin:4px 0 6px}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand"><i></i>원사부쿠키 <small id="barSub">업무보고</small><small class="ver" title="사이트 버전 · 새 파일을 올린 뒤 이 숫자가 바뀌었는지 확인하세요">v1011-35</small></div>
+  <div class="brand"><i></i>원사부쿠키 <small id="barSub">업무보고</small><small class="ver" title="사이트 버전 · 새 파일을 올린 뒤 이 숫자가 바뀌었는지 확인하세요">v1011-36</small></div>
   <div class="seg" id="adminTabs" hidden>
     <button data-tab="home" aria-pressed="true">홈</button>
     <button data-tab="rep" aria-pressed="false">업무보고<span class="dot" id="repDot" hidden></span></button>
@@ -889,7 +892,7 @@ const LIB=[
   ['cs.prevday','전일출고분 특이사항','한진 세부내역 캡쳐 · 미배송 확인 · 출고분 문구·사진 확인'],['cs.quick','퀵/방문수령','출고완료 사진'],
   ['cs.bulk','대량주문 문의','일시·내용·견적서'],['cs.claim','클레임 발생내역','캡쳐 필수'],
   ['cs.consult','진행중 상담','톡톡·카카오채널·인스타DM'],['cs.tasks','진행중 업무','관리자 지시 업무'],
-  ['cs.purchase','발주내역','품목·수량·금액·예상입고일 · 캡쳐 자동 인식'],['cs.buyinv','계산서 발행 (매입자료)','국세청 엑셀 수시 업로드 → 계산서 탭 반영'],['cs.notes','특이사항 또는 의견','자유 기재'],['cs.adcharge','스스 광고비 충전','충전화면 캡쳐'],['cs.order','주문접수 완료','마지막 단계 · 5개 채널 캡쳐 17:25 이후']]},
+  ['cs.purchase','발주·입고 내역','발주 등록 → 입고될 때까지 매일 표시 · 입고 완료하면 빠짐'],['cs.buyinv','계산서 발행 (매입자료)','국세청 엑셀 수시 업로드 → 계산서 탭 반영'],['cs.notes','특이사항 또는 의견','자유 기재'],['cs.adcharge','스스 광고비 충전','충전화면 캡쳐'],['cs.order','주문접수 완료','마지막 단계 · 5개 채널 캡쳐 17:25 이후']]},
  {g:'cs-weekly',label:'CS · 주간업무 (한 주의 마지막 근무일)',items:[
   ['cs.sticker','스티커 로스 체크','종류·수량·사유'],['cs.satinv','토요일 발송처리 내역','한진 송장 × 네이버 주문 대조 (토요일 출고분)'],
   ['cs.supplies','부자재 체크','발주 여부'],
@@ -917,7 +920,7 @@ const SCHEMA={
  'cs.bulk':{type:'list',label:'문의',hint:'회사·관공서·단체 문의 (유선 포함). 없으면 비워두세요',fields:[['at','datehour','문의일시'],['talk','text','톡톡 아이디'],['phone','tel','유선문의 번호'],['content','textarea','문의내용'],['imgs','imgs','견적서 (사진·캡쳐)']]},
  'cs.claim':{type:'list',label:'클레임',hint:'문의·리뷰·톡·전화 / 오해로 인한 건 제외 / 캡쳐 필수',fields:[['who','text','아이디 또는 주문자명'],['at','datehour','발생일시'],['phone','tel','유선문의 번호'],['content','textarea','클레임 내용'],['action','textarea','처리 & 대응 내용'],['imgs','imgs','캡쳐','',{required:true}]]},
  'cs.consult':{type:'list',table:true,label:'상담',hint:CONSULT_DONE,fields:[['ch','select','채널','',{opts:[['talktalk','네이버 톡톡'],['kakao','카카오채널'],['insta','인스타DM']]}],['id','text','아이디'],['content','text','내용'],['state','radio','상태','',{opts:[['ing','진행중'],['done','완료']]}]]},
- 'cs.purchase':{type:'list',label:'발주',hint:'발주 캡쳐를 올리면 품목·수량·금액을 읽어 채워줘요. 예상입고일이 되면 그날 보고서에 "입고 내역"이 자동으로 생겨요',fields:[['item','text','발주 품목'],['qty','text','수량'],['price','num','금액 (원)'],['eta','date','예상입고일'],['imgs','imgs','발주 캡쳐']]},
+ 'cs.purchase':{type:'list',label:'새 발주',inbox:true,hint:'오늘 새로 넣은 발주를 적어요 (캡쳐를 올리면 품목·수량·금액을 읽어 채워줘요). 전송하면 입고될 때까지 매일 "입고 대기" 목록에 떠요',fields:[['item','text','발주 품목'],['qty','text','수량'],['price','num','금액 (원)'],['eta','date','예상입고일'],['imgs','imgs','발주 캡쳐']]},
  'cs.notes':{type:'group',fields:[['text','textarea','공유할 내용']]},
  'cs.stickerprint':{type:'group',hint:'내일 출고분 스티커가 빠짐없이 출력됐는지 확인하고, 출력물 사진을 꼭 올려주세요',fields:[['done','check','내일 출고분 스티커 출력 완료','',{required:true}],['imgs','imgs','출력물 사진','',{required:true}],['memo','text','부족·재출력·특이사항']]},
  'cs.buyinv':{type:'taxinv',lite:true,hint:'계산서가 들어온 날 홈택스 매입(또는 매출) 목록 엑셀을 올리면 바로 계산서 탭과 거래처 대금지급 목록에 들어가요. 없는 날은 비워두세요'},
@@ -1807,15 +1810,17 @@ const KIND_L={daily:'일일 보고',weekly:'주간 보고일',monthly:'월간 �
 const KIND_C={daily:'',weekly:'acc',monthly:'ok'};
 let CAL={holidays:[],leave:{}};
 const byLib=(a,b)=>LIB_ORDER.indexOf(a)-LIB_ORDER.indexOf(b);
+// 더 이상 쓰지 않는 항목: 양식·보고서·통계에서 빠짐 (예전 보고서에 쓴 내용은 관리자 보기에서 그대로 보여요)
+const RETIRED=new Set(['cs.ship','cs.satinv','cs.order']);
 const AUTO_NEW={CS:['cs.stickerprint','cs.buyinv']};   // 나중에 생긴 항목: 해당 파트 직원 양식에 자동 포함
 const withNew=u=>{const s=(u?.sections||[]).slice();if(s.length)(AUTO_NEW[u.part]||[]).forEach(k=>{if(!s.includes(k)&&!(u.removedNew||[]).includes(k))s.push(k);});return s;};
-function mySections(){return withNew(me).filter(k=>ITEM[k]).sort(byLib);}
+function mySections(){return withNew(me).filter(k=>ITEM[k]&&!RETIRED.has(k)).sort(byLib);}
 const DS_DAY={mon:['ds.waiting','ds.thisweek','ds.nextweek','ds.smartstore','ds.mall','ds.openmarket'],fri:['ds.waiting','ds.thisweek','ds.nextweek','ds.result','ds.smartstore','ds.mall','ds.openmarket','ds.sns']};
 // 보고 종류와 상관없이 특정 날에 더 나오는 항목 (매월 10일 대금지급)
 const isPayDay=ctx=>!!ctx&&CALC.payDay(ctx.date,CAL,ctx.uid)===ctx.date;
 const EXTRA_DAY={'cs.vendorpay':isPayDay};
 function secsFor(sections,kind,ctx){const dd=ctx?CALC.dsDay(ctx.date,CAL,ctx.uid):'';
-  return (sections||[]).filter(k=>SCHEMA[k]&&ITEM[k]&&(ITEM[k].g==='ds-weekly'?!!dd&&DS_DAY[dd].includes(k):(KIND_G[kind].includes(ITEM[k].g)||!!EXTRA_DAY[k]?.(ctx)))).sort(byLib);}
+  return (sections||[]).filter(k=>SCHEMA[k]&&ITEM[k]&&!RETIRED.has(k)&&(ITEM[k].g==='ds-weekly'?!!dd&&DS_DAY[dd].includes(k):(KIND_G[kind].includes(ITEM[k].g)||!!EXTRA_DAY[k]?.(ctx)))).sort(byLib);}
 const hasDS=secs=>(secs||[]).some(k=>ITEM[k]?.g==='ds-weekly');
 const dsOnly=secs=>(secs||[]).length>0&&(secs||[]).every(k=>!ITEM[k]||ITEM[k].g==='ds-weekly');
 const DS_L={mon:'디자인 주초 보고',fri:'디자인 주말 보고'};
@@ -1844,7 +1849,7 @@ function renderKind(){
 const CS_LAYOUT=[
   {id:'top',l:'상단 · 출근 후 확인',keys:['@today','cs.prevday','cs.adcharge']},
   {id:'mid',l:'중간 · 문의·클레임·발주',keys:['cs.bulk','cs.claim','cs.purchase','@incoming','cs.buyinv']},
-  {id:'low',l:'하단 · 업무·출고·상담·마감',keys:['@tasks','cs.ship','cs.quick','cs.consult','cs.stickerprint','cs.order']},
+  {id:'low',l:'하단 · 업무·출고·상담·마감',keys:['@tasks','cs.quick','cs.consult','cs.stickerprint']},
   {id:'per',l:'주간·월간 업무',keys:['*']},
   {id:'end',l:'최하단',keys:['cs.notes']}
 ];
@@ -2305,7 +2310,6 @@ function sectionHtml(key){
   if(flag&&rv.note)h+=`<div class="flagnote">대표님: ${esc(rv.note)}</div>`;
   if(key==='cs.health')h+=healthWarn(d.rows,R.date);
   if(key==='ds.sns')h+=reelReportHtml(dk,d);
-  if(key==='cs.purchase')h+=pocrHtml(d);
   if(CH_OF[key])h+=chPlanHtml(key,dk,d);
   if(key==='ds.sns'&&!d.rows&&editable()&&!reelUpFor(R.date)){const m=CALC.mon(R.date);const day=n=>{const x=new Date(m+'T00:00');x.setDate(x.getDate()+n);return CALC.ymd(x);};d.rows=[{date:day(1)},{date:day(3)}];setP(R.data,[dk],d);}
   if(key==='cs.bestreview'&&(d.rows||[]).some(r=>r.picked))h+=`<div class="banner ok" style="margin-bottom:10px"><b>선정됨</b><span>${(d.rows||[]).filter(r=>r.picked).map(r=>esc(r.who||'아이디 없음')).join(', ')} · 다음날 회신 업무로 등록됐어요</span></div>`;
@@ -2346,6 +2350,8 @@ function sectionHtml(key){
     if(S.list){const si=S.list.showIf;h+=`<div ${si?`data-showif="${dk}|${si[0]}" data-showval="${si[1]}"`:''}><div class="field"><span class="lb">${esc(S.list.label)}</span></div>${rowsHtml(dk,S.list,d.rows)}</div>`;}
     if(S.ship)h+=pvShipHtml(dk,d);
   }else if(S.type==='list'){
+    if(S.inbox)h+=`<div data-inbox></div><div class="inbox-new">새 발주 등록</div>`;
+    if(key==='cs.purchase')h+=pocrHtml(d);
     h+=importBtn(dk,S);
     h+=S.table?tableListHtml(dk,S,d.rows,R.date):rowsHtml(dk,{label:S.label,fields:S.fields},d.rows);
   }else if(S.type==='carrot'&&!(d.workers||[]).length){
@@ -2413,7 +2419,7 @@ function planTableHtml(items,bucket,admin,base){base=base||R?.date||today();
   return `<div class="tbl" style="margin-top:0"><table><thead><tr><th>업무명</th><th>설명</th><th>마감</th><th>상태</th></tr></thead><tbody>${items.map(it=>`<tr><td><b>${esc(it.title)}</b>${it.ch?` <span class="tag ds">${esc(DCH_L[it.ch]||it.ch)}</span>`:''}${it.ch&&it.chAck&&admin?' <span class="note">채널 업무로 이동</span>':''}${!admin&&bucket==='this'&&it.ch&&!it.chAck&&it.status!=='done'&&!(it.due&&it.due>DT.addDays(CALC.mon(base),6))?` <button type="button" class="linkbtn" data-chack="${esc(it.id)}">확인 → ${esc(DCH_L[it.ch]||'')} 업무로</button>`:''}${it.carried?' <span class="tag bad">지난주 미완료</span>':''}${it.due&&it.due<base&&it.status!=='done'?' <span class="tag bad">마감 지남</span>':''}${bucket==='this'&&!admin&&it.status!=='done'&&it.due&&it.due>DT.addDays(CALC.mon(base),6)?' <span class="tag acc">마감 다음 주 이후 → 확인하면 차주로</span>':''}</td><td>${esc(it.desc||'')}</td><td class="num">${esc(fmtD(it.due||''))}</td><td>${stt(it)}${it.note?`<br><span class="note">${esc(it.note)}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function posTotalHtml(rows){const t=(rows||[]).reduce((a,r)=>a+(+r.card||0)+(+r.cash||0)+(+r.etc||0),0);return t?`<p class="note" style="margin:6px 0 0">포스매출 합계 <b class="num">${won(t)}</b></p>`:'';}
-function rerenderSection(dk){const el=$('#sec-'+dk);if(el){el.outerHTML=sectionHtml(KD(dk));applyShowIf();applyFold();}}
+function rerenderSection(dk){const el=$('#sec-'+dk);if(el){el.outerHTML=sectionHtml(KD(dk));applyShowIf();applyFold();if(dk==='cs_purchase')renderIncoming();}}
 function applyShowIf(){$$('#rForm [data-showif]').forEach(el=>{const v=getP(R.data,el.dataset.showif.split('|'));el.hidden=String(v??'')!==el.dataset.showval&&!(el.dataset.showval==='true'&&v===true);});}
 
 /* ---------- 입력 처리 & 자동저장 ---------- */
@@ -3433,19 +3439,24 @@ function renderTasksBlock(){
 }
 const qtyNum=v=>{const m=String(v??'').replace(/,/g,'').match(/\d+(\.\d+)?/);return m?+m[0]:null;};
 function inCompare(ordQty,inQty){const a=qtyNum(ordQty),b=qtyNum(inQty);if(a==null||b==null||inQty==='')return{t:'',c:''};return a===b?{t:'수량 일치',c:'ok'}:b<a?{t:`${a-b} 부족`,c:'bad'}:{t:`${b-a} 초과`,c:'acc'};}
-const IN_ST=[['ok','정상'],['short','수량 부족'],['bad','파손·불량'],['late','미입고 (지연)']];
+const IN_ST=[['ok','정상'],['short','수량 부족'],['bad','파손·불량'],['late','미입고 (지연)'],['cancel','발주 취소 (입고 안 함)']];
 function renderIncoming(){
-  if(!R||!$('#rIncoming'))return;const rp=R.data.incoming||{};
-  const due=myPurch.filter(p=>p.eta&&p.eta<=R.date&&(!p.received||p.receivedDate===R.date||rp[p.id])).sort((a,b)=>(a.eta||'').localeCompare(b.eta||''));
-  if(!due.length){$('#rIncoming').innerHTML='';return;}
-  $('#rIncoming').innerHTML=`<section class="rsec" id="sec-incoming"><div class="rh"><b>입고 내역</b><span class="note">발주내역의 예상입고일이 된 품목이에요. 입고 수량과 정리 사진을 올리면 발주 수량과 비교해요</span></div>${
-    due.map(p=>{const v=rp[p.id]||{};const cmp=inCompare(p.qty,v.inQty);const b=`incoming|${p.id}`;
-      return `<div class="row"><div class="row-h"><b>${esc(p.item)}</b><span class="note">발주 ${esc(p.qty||'-')} · 예상입고 ${esc(fmtD(p.eta))}${p.eta<R.date?' · 날짜 지남':''}</span>${cmp.t?`<span class="tag ${cmp.c}" data-incmp="${esc(p.id)}">${esc(cmp.t)}</span>`:`<span data-incmp="${esc(p.id)}"></span>`}</div>
+  if(!R)return;const rp=R.data.incoming||{};
+  // 발주·입고 칸 안(있으면) 또는 따로 자리에 표시
+  const inBox=$('#sec-cs_purchase [data-inbox]');const tgt=inBox||$('#rIncoming');if(!tgt)return;if(inBox&&$('#rIncoming'))$('#rIncoming').innerHTML='';
+  // 이전 보고서에서 등록된 발주는 입고 완료될 때까지 매일 표시 (예상입고일과 상관없이), 오늘 입고 처리한 건은 오늘까지
+  const due=myPurch.filter(p=>(p.reportDate||'')<R.date&&(!p.received||p.receivedDate===R.date||rp[p.id])).sort((a,b)=>(a.eta||'9').localeCompare(b.eta||'9')||(a.reportDate||'').localeCompare(b.reportDate||''));
+  if(!due.length){tgt.innerHTML=inBox?'<p class="note" style="margin:0 0 10px">입고를 기다리는 발주가 없어요.</p>':'';return;}
+  const head=`<div class="rh" style="${inBox?'padding:0;border:0;margin-bottom:6px':''}"><b>입고 대기 ${due.filter(p=>!rp[p.id]?.ok).length}건</b><span class="note">입고되면 수량·사진을 올리고 "입고 확인 완료"를 체크해 전송하면 목록에서 빠져요 · 취소된 발주는 상태를 "발주 취소"로 두고 체크</span></div>`;
+  tgt.innerHTML=`${inBox?'<div class="inwait" id="sec-incoming">':'<section class="rsec" id="sec-incoming">'}${head}${
+    due.map(p=>{const v=rp[p.id]||{};const cmp=inCompare(p.qty,v.inQty);const b=`incoming|${p.id}`;const late=p.eta&&p.eta<R.date;
+      return `<div class="row ${v.ok?'inok':''}"><div class="row-h"><b>${esc(p.item)}</b><span class="note">발주 ${esc(p.qty||'-')}${p.price?` · ${won(p.price)}`:''} · ${esc(fmtD(p.reportDate||''))} 발주 · 예상입고 ${p.eta?esc(fmtD(p.eta)):'미정'}</span>${late&&!v.ok?'<span class="tag bad">예상일 지남</span>':p.eta===R.date?'<span class="tag acc">오늘 입고 예정</span>':''}${cmp.t?`<span class="tag ${cmp.c}" data-incmp="${esc(p.id)}">${esc(cmp.t)}</span>`:`<span data-incmp="${esc(p.id)}"></span>`}</div>
       <div class="grid2">${fieldHtml(b+'|inQty',['inQty','text','입고 수량','발주와 같은 단위로'],v.inQty)}${fieldHtml(b+'|state',['state','select','입고 상태','',{opts:IN_ST}],v.state)}</div>
       ${fieldHtml(b+'|imgs',['imgs','imgs','입고 후 정리 사진'],v.imgs)}
       ${fieldHtml(b+'|note',['note','text','비고 (부족·파손·지연 사유)'],v.note)}
-      ${fieldHtml(b+'|ok',['ok','check','입고 확인 완료'],v.ok)}</div>`;}).join('')}</section>`;
-  applyFold();
+      ${(p.imgs||[]).length?`<details class="shipd" style="margin:4px 0 6px"><summary class="note">발주 캡쳐 보기</summary><div class="gthumbs">${p.imgs.map(im=>galThumb(meUid,im,p.item,'po-'+p.id)).join('')}</div></details>`:''}
+      ${fieldHtml(b+'|ok',['ok','check','입고 확인 완료'],v.ok)}</div>`;}).join('')}${inBox?'</div>':'</section>'}`;
+  applyShowIf();if(!inBox)applyFold();
 }
 $('#rForm').addEventListener('input',e=>{const p=e.target.dataset?.p||'';const m=p.match(/^incoming\|([^|]+)\|inQty$/);if(!m)return;const pu=myPurch.find(x=>x.id===m[1]);const el=$(`[data-incmp="${CSS.escape(m[1])}"]`);if(!pu||!el)return;const c=inCompare(pu.qty,e.target.value);el.className=c.t?'tag '+c.c:'';el.textContent=c.t;});
 
@@ -3458,7 +3469,7 @@ $('#sendBtn').onclick=async()=>{
     if(S.type==='group')chk(S.fields,d,lab);
     if(S.type==='list')(d.rows||[]).forEach((r,i)=>chk(S.fields,r,`${lab} ${i+1}`));
     if(S.list)(d.rows||[]).forEach((r,i)=>chk(S.list.fields,r,`${lab} ${i+1}`));}
-  for(const[pid,v] of Object.entries(R.data.incoming||{})){if(v?.ok&&!(v.imgs||[]).length){const pu=myPurch.find(x=>x.id===pid);miss.push(`입고 내역 ${pu?.item||''} 정리 사진`);firstMiss=firstMiss||'incoming';}}
+  for(const[pid,v] of Object.entries(R.data.incoming||{})){if(v?.ok&&!(v.imgs||[]).length&&v.state!=='cancel'){const pu=myPurch.find(x=>x.id===pid);miss.push(`입고 내역 ${pu?.item||''} 정리 사진`);firstMiss=firstMiss||'incoming';}}
   for(const t of myTasks.filter(t=>tkNeedDaily(t,R.date))){const d=R.data.tasks?.[t.id];if(!(d&&(String(d.text||'').trim()||(d.imgs||[]).length))){miss.push(`업무 "${t.title}" 오늘 진행상황`);firstMiss=firstMiss||'tasks';}}
   if(secs.includes('cs.carrot')&&!R.data.cs_carrot?.up?.at&&!(R.data.cs_carrot?.workers||[]).length){
     if(!(await ask(`이번 주 당근알바 출퇴근 기록부·급여가 아직 업로드되지 않았어요 (기한 ${fmtD(cwFri(cwMon(R.date)))} 오후 5시).\n\n"알바급여" 탭에서 올리면 자동으로 완료돼요. 그래도 전송할까요?`,'그래도 전송'))){$('#sec-cs_carrot')?.scrollIntoView({behavior:'smooth',block:'center'});return;}}
@@ -3801,9 +3812,8 @@ const HELP={
  cs:{t:'CS 직원 사용 안내',items:[
   '<b>매일 보고</b> — 출근하면 "오늘 업무 한눈에 보기"에서 상단 → 중간 → 하단 순서로 채워요. 입력하면 바로 자동 저장돼요.',
   '<b>시간 확인 체크</b> — 전일출고분은 출근·점심(11:30)·퇴근(17:00), 스스 광고비는 출근·퇴근 때 체크해요. 체크한 시각이 기록돼요.',
-  '<b>발송처리</b> — 한진 송장 엑셀과 네이버 주문내역 엑셀을 함께 올리면 중복·미발송을 자동으로 찾아줘요.',
   '<b>CS 문의건</b> — 주말·업무시간 외 문의 캡쳐를 올리면 고객 아이디와 요청이 정리돼요. 처리하면 "완료"를 눌러주세요. 대표님도 같은 화면을 봐요.',
-  '<b>주문접수 완료는 마지막</b> — 17:25 이후 5개 채널 화면을 전체화면으로 캡쳐해 올려요. 이전 시각 캡쳐는 인정되지 않아요.',
+  '<b>발주·입고</b> — 발주내역을 올리면 입고될 때까지 매일 보고서의 발주·입고 칸에 떠요. 입고 수량·사진을 올리고 "입고 확인 완료"를 체크해 전송하면 목록에서 빠져요.',
   '<b>전송</b> — 다 쓰면 아래 "전송"을 눌러요. 대표님이 보완을 요청하면 빨갛게 표시된 항목만 고쳐서 다시 전송해요.',
   '<b>주간·월간 보고</b> — 한 주 마지막 근무일과 말일에는 항목이 더 나와요(알바 출퇴근, 원재료, 계산서 등). 휴무일은 자동으로 반영돼요.',
   '<b>조회 탭</b> — 화면 위 알바급여·원재료·계산서 탭에서 정리된 결과를 볼 수 있어요. 계산서 기한은 작성월 다음 달 10일이에요.',
@@ -4806,6 +4816,7 @@ function reportView(u,r,date,live){
   const grp=`rep-${u.uid}-${date}`;const canReview=!live&&(r.status==='submitted'||r.status==='hold');
   const kind=r.kind||CALC.kind(date,CAL,u.uid);u._date=date;u._kind=kind;
   let secs=secsFor(withNew(u),kind,{date,uid:u.uid});
+  withNew(u).filter(k=>RETIRED.has(k)&&SCHEMA[k]&&hasVal(r.data?.[DK(k)])).forEach(k=>secs.push(k));   // 예전 보고서의 지난 항목
   let h=head;
   const dd=CALC.dsDay(date,CAL,u.uid);if(hasDS(u.sections)&&dd)h+=`<p class="note" style="margin:-4px 0 10px"><span class="tag ds">${DS_L[dd]}</span></p>`;
   // 이 보고서와 함께 전송된 업무
@@ -4987,7 +4998,7 @@ $('#vAdmin').addEventListener('click',async e=>{
   const r=e.target.closest('[data-reject]');if(r){const u=users[r.dataset.reject];if(!(await ask(`${u.name}(${u.loginId}) 가입을 반려할까요?`,'반려')))return;
     try{await updateDoc(doc(db,'users',u.uid),{status:'rejected',rejectedAt:new Date().toISOString()});toast('반려했어요');}catch(err){toast(authMsg(err));}}
 });
-function tplHtml(sel){return LIB.map(g=>`<div class="tpl-group"><div class="gh"><b>${esc(g.label)}</b><button type="button" class="linkbtn" data-all>전체 선택/해제</button></div><div class="tpl-items">${g.items.map(([k,l,d])=>`<label class="opt"><input type="checkbox" value="${k}" ${sel.includes(k)?'checked':''}><span>${esc(l)}${d?`<small>${esc(d)}</small>`:''}</span></label>`).join('')}</div></div>`).join('');}
+function tplHtml(sel){return LIB.map(g=>`<div class="tpl-group"><div class="gh"><b>${esc(g.label)}</b><button type="button" class="linkbtn" data-all>전체 선택/해제</button></div><div class="tpl-items">${g.items.filter(it=>!RETIRED.has(it[0])).map(([k,l,d])=>`<label class="opt"><input type="checkbox" value="${k}" ${sel.includes(k)?'checked':''}><span>${esc(l)}${d?`<small>${esc(d)}</small>`:''}</span></label>`).join('')}</div></div>`).join('');}
 function openDlg(uid,approving){
   const u=users[uid];if(!u)return;dlgUid=uid;
   $('#dsTitle').textContent=approving?`${u.name} 승인`:`${u.name} 정보·양식 수정`;$('#dsSub').textContent=`아이디 ${u.loginId} · 비밀번호는 직원이 내 정보에서 바꿔요`;$('#dsName').value=u.name||'';
