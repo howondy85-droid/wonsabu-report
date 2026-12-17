@@ -469,7 +469,7 @@ tr.off td{opacity:.45;text-decoration:line-through}
 <body>
 
 <header class="topbar">
-  <div class="brand"><i></i>원사부쿠키 <small id="barSub">업무보고</small><small class="ver" title="사이트 버전 · 새 파일을 올린 뒤 이 숫자가 바뀌었는지 확인하세요">v1011-36</small></div>
+  <div class="brand"><i></i>원사부쿠키 <small id="barSub">업무보고</small><small class="ver" title="사이트 버전 · 새 파일을 올린 뒤 이 숫자가 바뀌었는지 확인하세요">v1011-37</small></div>
   <div class="seg" id="adminTabs" hidden>
     <button data-tab="home" aria-pressed="true">홈</button>
     <button data-tab="rep" aria-pressed="false">업무보고<span class="dot" id="repDot" hidden></span></button>
@@ -892,7 +892,7 @@ const LIB=[
   ['cs.prevday','전일출고분 특이사항','한진 세부내역 캡쳐 · 미배송 확인 · 출고분 문구·사진 확인'],['cs.quick','퀵/방문수령','출고완료 사진'],
   ['cs.bulk','대량주문 문의','일시·내용·견적서'],['cs.claim','클레임 발생내역','캡쳐 필수'],
   ['cs.consult','진행중 상담','톡톡·카카오채널·인스타DM'],['cs.tasks','진행중 업무','관리자 지시 업무'],
-  ['cs.purchase','발주·입고 내역','발주 등록 → 입고될 때까지 매일 표시 · 입고 완료하면 빠짐'],['cs.buyinv','계산서 발행 (매입자료)','국세청 엑셀 수시 업로드 → 계산서 탭 반영'],['cs.notes','특이사항 또는 의견','자유 기재'],['cs.adcharge','스스 광고비 충전','충전화면 캡쳐'],['cs.order','주문접수 완료','마지막 단계 · 5개 채널 캡쳐 17:25 이후']]},
+  ['cs.matchk','부자재·원재료 발주 확인','매일 · 재고 보고 발주 필요 여부 체크'],['cs.purchase','발주·입고 내역','발주 등록 → 입고될 때까지 매일 표시 · 입고 완료하면 빠짐'],['cs.buyinv','계산서 발행 (매입자료)','국세청 엑셀 수시 업로드 → 계산서 탭 반영'],['cs.notes','특이사항 또는 의견','자유 기재'],['cs.adcharge','스스 광고비 충전','충전화면 캡쳐'],['cs.order','주문접수 완료','마지막 단계 · 5개 채널 캡쳐 17:25 이후']]},
  {g:'cs-weekly',label:'CS · 주간업무 (한 주의 마지막 근무일)',items:[
   ['cs.sticker','스티커 로스 체크','종류·수량·사유'],['cs.satinv','토요일 발송처리 내역','한진 송장 × 네이버 주문 대조 (토요일 출고분)'],
   ['cs.supplies','부자재 체크','발주 여부'],
@@ -924,6 +924,7 @@ const SCHEMA={
  'cs.notes':{type:'group',fields:[['text','textarea','공유할 내용']]},
  'cs.stickerprint':{type:'group',hint:'내일 출고분 스티커가 빠짐없이 출력됐는지 확인하고, 출력물 사진을 꼭 올려주세요',fields:[['done','check','내일 출고분 스티커 출력 완료','',{required:true}],['imgs','imgs','출력물 사진','',{required:true}],['memo','text','부족·재출력·특이사항']]},
  'cs.buyinv':{type:'taxinv',lite:true,hint:'계산서가 들어온 날 홈택스 매입(또는 매출) 목록 엑셀을 올리면 바로 계산서 탭과 거래처 대금지급 목록에 들어가요. 없는 날은 비워두세요'},
+ 'cs.matchk':{type:'group',hint:'매일 부자재(박스·스티커·리본·쇼핑백 등)와 원재료(버터·밀가루·초콜릿 등) 재고를 보고 발주가 필요한지 확인해요. 오늘 발주했다면 아래 "발주·입고 내역"의 새 발주에도 적어주세요',fields:[['sub','radio','부자재 발주 확인','',{required:true,opts:[['ok','재고 충분 · 발주 불필요'],['need','발주 필요 (아직 안 함)'],['ordered','오늘 발주 완료']]}],['subMemo','text','부자재 메모 (품목·수량)','',{showIf:['sub','need']}],['raw','radio','원재료 발주 확인','',{required:true,opts:[['ok','재고 충분 · 발주 불필요'],['need','발주 필요 (아직 안 함)'],['ordered','오늘 발주 완료']]}],['rawMemo','text','원재료 메모 (품목·수량)','',{showIf:['raw','need']}]]},
  'cs.adcharge':{type:'group',hint:'출근하자마자 · 퇴근 전 광고비 잔액을 확인하고 체크하세요. 충전한 날만 금액·캡쳐를 넣어요',fields:[['chkAm','tcheck','출근 후 잔액 확인','',{from:''}],['chkPm','tcheck','퇴근 전 잔액 확인','',{from:'17:00'}],['amount','text','충전금액 (충전한 날만)'],['imgs','imgs','충전화면 캡쳐']]},
  // ----- 주간 -----
  'cs.sticker':{type:'fixedrows',hint:'로스가 난 종류만 수량과 사유를 적어주세요',rows:[['heart','하트'],['star','별'],['ribbon','리본'],['balloon','풍선'],['flower','꽃'],['plain','무지'],['circle','원형']],cols:[['qty','num','수량'],['why','text','발생 사유']]},
@@ -1812,7 +1813,7 @@ let CAL={holidays:[],leave:{}};
 const byLib=(a,b)=>LIB_ORDER.indexOf(a)-LIB_ORDER.indexOf(b);
 // 더 이상 쓰지 않는 항목: 양식·보고서·통계에서 빠짐 (예전 보고서에 쓴 내용은 관리자 보기에서 그대로 보여요)
 const RETIRED=new Set(['cs.ship','cs.satinv','cs.order']);
-const AUTO_NEW={CS:['cs.stickerprint','cs.buyinv']};   // 나중에 생긴 항목: 해당 파트 직원 양식에 자동 포함
+const AUTO_NEW={CS:['cs.stickerprint','cs.buyinv','cs.matchk']};   // 나중에 생긴 항목: 해당 파트 직원 양식에 자동 포함
 const withNew=u=>{const s=(u?.sections||[]).slice();if(s.length)(AUTO_NEW[u.part]||[]).forEach(k=>{if(!s.includes(k)&&!(u.removedNew||[]).includes(k))s.push(k);});return s;};
 function mySections(){return withNew(me).filter(k=>ITEM[k]&&!RETIRED.has(k)).sort(byLib);}
 const DS_DAY={mon:['ds.waiting','ds.thisweek','ds.nextweek','ds.smartstore','ds.mall','ds.openmarket'],fri:['ds.waiting','ds.thisweek','ds.nextweek','ds.result','ds.smartstore','ds.mall','ds.openmarket','ds.sns']};
@@ -1848,7 +1849,7 @@ function renderKind(){
 // CS 화면 배치: 상단(출근 후 확인) · 중간(문의·클레임·발주) · 하단(출고·상담·마감) · 주간/월간 · 최하단(의견)
 const CS_LAYOUT=[
   {id:'top',l:'상단 · 출근 후 확인',keys:['@today','cs.prevday','cs.adcharge']},
-  {id:'mid',l:'중간 · 문의·클레임·발주',keys:['cs.bulk','cs.claim','cs.purchase','@incoming','cs.buyinv']},
+  {id:'mid',l:'중간 · 문의·클레임·발주',keys:['cs.bulk','cs.claim','cs.matchk','cs.purchase','@incoming','cs.buyinv']},
   {id:'low',l:'하단 · 업무·출고·상담·마감',keys:['@tasks','cs.quick','cs.consult','cs.stickerprint']},
   {id:'per',l:'주간·월간 업무',keys:['*']},
   {id:'end',l:'최하단',keys:['cs.notes']}
@@ -3465,7 +3466,7 @@ $('#sendBtn').onclick=async()=>{
   if(!R||!editable())return;
   const secs=secsFor(mySections(),R.kind||'daily',{date:R.date,uid:meUid});const miss=[];let firstMiss=null;
   for(const k of secs){const S=SCHEMA[k],d=R.data[DK(k)]||{},lab=ITEM[k].label;
-    const chk=(fields,obj,pre)=>fields.forEach(f=>{if(f[4]?.required&&(f[1]==='imgs'?!(obj?.[f[0]]||[]).length:f[1]==='check'?!obj?.[f[0]]:false)){miss.push(`${pre} ${f[2]}`);firstMiss=firstMiss||DK(k);}});
+    const chk=(fields,obj,pre)=>fields.forEach(f=>{if(f[4]?.required&&(f[1]==='imgs'?!(obj?.[f[0]]||[]).length:['check','radio','select'].includes(f[1])?!obj?.[f[0]]:false)){miss.push(`${pre} ${f[2]}`);firstMiss=firstMiss||DK(k);}});
     if(S.type==='group')chk(S.fields,d,lab);
     if(S.type==='list')(d.rows||[]).forEach((r,i)=>chk(S.fields,r,`${lab} ${i+1}`));
     if(S.list)(d.rows||[]).forEach((r,i)=>chk(S.list.fields,r,`${lab} ${i+1}`));}
