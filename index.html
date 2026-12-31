@@ -470,7 +470,7 @@ tr.off td{opacity:.45;text-decoration:line-through}
 <body>
 
 <header class="topbar">
-  <div class="brand"><i></i>원사부쿠키 <small id="barSub">업무보고</small><small class="ver" title="사이트 버전 · 새 파일을 올린 뒤 이 숫자가 바뀌었는지 확인하세요">v1011-38</small></div>
+  <div class="brand"><i></i>원사부쿠키 <small id="barSub">업무보고</small><small class="ver" title="사이트 버전 · 새 파일을 올린 뒤 이 숫자가 바뀌었는지 확인하세요">v1011-39</small></div>
   <div class="seg" id="adminTabs" hidden>
     <button data-tab="home" aria-pressed="true">홈</button>
     <button data-tab="rep" aria-pressed="false">업무보고<span class="dot" id="repDot" hidden></span></button>
@@ -1469,6 +1469,10 @@ const IMP={
   invoices(rows,forceKind){
     const heads=[];rows.forEach((r,i)=>{if((r||[]).some(c=>String(c??'').replace(/\s/g,'')==='승인번호'))heads.push(i);});
     const list=[];if(!heads.length)return{kind:'',list};
+    // 우리 회사(원사부) 찾기: 맨 위 정보줄의 사업자등록번호 → 없으면 표의 모든 줄에 나오는 번호
+    const dg=x=>String(x??'').replace(/\D/g,'');let our='';
+    for(let i=0;i<heads[0];i++){const r=rows[i]||[];const j=r.findIndex(c=>String(c??'').replace(/\s/g,'')==='사업자등록번호');if(j>=0&&dg(r[j+1]).length===10){our=dg(r[j+1]);break;}}
+    let fixed=0;
     heads.forEach((hi,bi)=>{
       const end=bi+1<heads.length?heads[bi+1]:rows.length;
       let title='';for(let k=hi-1;k>=Math.max(0,hi-4);k--){const t=(rows[k]||[]).map(c=>String(c??'')).join(' ');if(/목록|매입|매출/.test(t)){title=t;break;}}
@@ -1481,14 +1485,21 @@ const IMP={
       const biz=H.map((h,i)=>/사업자등록번호/.test(h)?i:-1).filter(i=>i>=0);const names=all('상호'),reps=all('대표자명');
       const c={date:one('작성일자'),no:one('승인번호'),total:one('합계금액'),supply:one('공급가액'),tax:one('세액'),item:one('품목명'),cls:one('전자세금계산서분류'),rc:one('영수/청구구분','영수/청구')};
       const g=(r,i)=>i>=0?String(r[i]??'').trim():'';
+      if(!our){const cnt=new Map();let n=0;for(let i=hi+1;i<end;i++){const r=rows[i]||[];if(!/\d{6}/.test(g(r,c.no)))continue;n++;new Set([dg(r[biz[0]]),dg(r[biz[1]])]).forEach(b=>{if(b.length===10)cnt.set(b,(cnt.get(b)||0)+1);});}
+        const top=[...cnt.entries()].sort((a,b)=>b[1]-a[1])[0];if(top&&n>=2&&top[1]===n)our=top[0];}
       for(let i=hi+1;i<end;i++){const r=rows[i]||[];const no=g(r,c.no);if(!no||!/\d{6}/.test(no))continue;
         const date=DT.norm(r[c.date]);
         const sup={biz:g(r,biz[0]),name:g(r,names[0])||g(r,reps[0])},buy={biz:g(r,biz[1]),name:g(r,names[1])||g(r,reps[1])};
-        const other=kind==='매입'?sup:buy;
-        list.push({no,kind,date,name:other.name,biz:other.biz,supply:IMP.num(r[c.supply]),tax:c.tax>=0?IMP.num(r[c.tax]):0,total:IMP.num(r[c.total]),
+        // 줄마다 우리 회사가 공급자면 매출, 공급받는자면 매입 (파일 제목·선택값보다 우선)
+        let rk=kind;
+        if(our&&dg(sup.biz)===our&&dg(buy.biz)!==our)rk='매출';else if(our&&dg(buy.biz)===our&&dg(sup.biz)!==our)rk='매입';
+        else if(/원사부/.test(sup.name)&&!/원사부/.test(buy.name))rk='매출';else if(/원사부/.test(buy.name)&&!/원사부/.test(sup.name))rk='매입';
+        if(kind&&rk!==kind)fixed++;
+        const other=rk==='매입'?sup:buy;
+        list.push({no,kind:rk,date,name:other.name,biz:other.biz,supply:IMP.num(r[c.supply]),tax:c.tax>=0?IMP.num(r[c.tax]):0,total:IMP.num(r[c.total]),
           item:g(r,c.item),tt:g(r,c.cls)||tt0,receipt:g(r,c.rc),due:date?DT.nextMonth10(date):''});}
     });
-    return{kind:list[0]?.kind||'',list};
+    return{kind:list[0]?.kind||'',list,fixed};
   },
   // 매입 계산서 → 거래처(사업자번호)·기한별 묶음. 처리 안 된 묶음이 위, 처리된 묶음은 아래
   vendorGroups(list){
@@ -3098,6 +3109,7 @@ async function analyzeTax(dk='cs_taxinv'){
     const r=IMP.invoices(x.rows,force);
     if(!r.list.length)continue;   // 빈 시트·다른 표는 건너뜀
     const nk=r.list.filter(v=>!v.kind).length;
+    if(r.fixed)problems.push(`${x.file} · ${x.name}: 선택한 구분과 달라 ${r.fixed}건은 사업자번호를 보고 ${force==='매입'?'매출':force==='매출'?'매입':'맞는 구분'}으로 넣었어요`);
     if(nk){problems.push(`${x.file} · ${x.name}: 매출인지 매입인지 알 수 없는 ${nk}건이 있어요. 위에서 "매출" 또는 "매입"을 고른 뒤 다시 정리해주세요`);}
     for(const v of r.list){if(!v.kind)continue;const id=v.no.replace(/[^A-Za-z0-9_-]/g,'');if(id&&!seen.has(id))seen.set(id,{...v,file:x.file,sheet:x.name});}
   }
@@ -4500,6 +4512,7 @@ function renderInvTab(){
   if(invMonth){const S=(k,f)=>all.filter(v=>v.kind===k&&(!f||f(v))).reduce((a,v)=>a+(+v.total||0),0);
     $('#invMonthSum').innerHTML=`<div class="shipsum" style="margin-bottom:0"><span class="tag cs">매출 ${all.filter(v=>v.kind==='매출').length}건 · ${won(S('매출'))}</span><span class="tag acc">매입 ${all.filter(v=>v.kind==='매입').length}건 · ${won(S('매입'))}</span><span class="tag">매입 중 청구 ${won(S('매입',v=>v.receipt!=='영수'))} · 영수 ${won(S('매입',v=>v.receipt==='영수'))}</span><span class="tag ${S('매입',v=>!v.paid&&v.receipt!=='영수')?'bad':'ok'}">미지급 ${won(S('매입',v=>!v.paid&&v.receipt!=='영수'))}</span><span class="note">기한 ${esc(fmtD(DT.nextMonth10(invMonth+'-01')))}(익월 10일)</span></div>`;}
   else $('#invMonthSum').innerHTML='<p class="note" style="margin:8px 0 0">월을 고르면 그 달 매출·매입 합계와 건별 지급 현황만 볼 수 있어요.</p>';
+  {const bad=ALL.filter(v=>/원사부/.test(v.name||''));if(bad.length)$('#invMonthSum').insertAdjacentHTML('beforeend',`<p class="flagnote" style="margin:8px 0 0">⚠ 거래처가 "원사부"로 잘못 저장된 계산서가 ${bad.length}건 있어요 (${[...new Set(bad.map(v=>(v.date||'').slice(0,7)))].sort().join(', ')}). 그 달 홈택스 엑셀을 업무보고의 계산서 칸에 다시 올리면 올바른 거래처로 고쳐져요. 지급 완료 표시는 그대로 유지돼요.</p>`);}
   const open=all.filter(v=>!v.paid);const soon=invUnpaidSoon(all,td,5);
   const over=open.filter(v=>v.receipt!=='영수'&&v.due&&v.due<td);const sumBuy=open.filter(v=>v.kind==='매입'&&v.receipt!=='영수').reduce((s,v)=>s+(+v.total||0),0);
   {const sa=invUnpaidSoon(ALL,td,5).length;$('#invDot').hidden=!sa;$('#invDot').textContent=sa;}
